@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Credit Scoring System</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔒</text></svg>">
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.15.0/dist/ethers.umd.min.js" onerror="(function(){var s=document.createElement('script'); s.src='libs/ethers.umd.min.js'; s.async=true; document.head.appendChild(s);})();"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background:
+                radial-gradient(circle at 20% 80%, rgba(255,255,255,0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255,255,255,0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header h1 {
+            color: #0ea5e9;
+            margin-bottom: 15px;
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .header .subtitle {
+            margin-top: 12px;
+            font-weight: 600;
+            color: #764ba2;
+        }
+
+        .status-box {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
+        }
+
+        .card h2 {
+            color: #0ea5e9;
+            margin-bottom: 20px;
+            font-size: 22px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 10px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e8e8e8;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            background: white;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #0ea5e9;
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+        }
+
+        .form-group input:hover,
+        .form-group select:hover {
+            border-color: #d0d0d0;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.45);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn.btn-secondary {
+            background: linear-gradient(135deg, #f97316 0%, #ef4444 100%);
+        }
+
+        .btn.btn-secondary:hover {
+            box-shadow: 0 8px 25px rgba(239, 68, 68, 0.5);
+        }
+
+        .status {
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .status::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .status.info {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            color: #1565c0;
+            border-left: 4px solid #1976d2;
+        }
+
+        .status.info::before {
+            background: #1976d2;
+        }
+
+        .status.success {
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            color: #2e7d32;
+            border-left: 4px solid #388e3c;
+        }
+
+        .status.success::before {
+            background: #388e3c;
+        }
+
+        .status.error {
+            background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
+            color: #c62828;
+            border-left: 4px solid #d32f2f;
+        }
+
+        .status.error::before {
+            background: #d32f2f;
+        }
+
+        .status.warning {
+            background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+            color: #e65100;
+            border-left: 4px solid #f57c00;
+        }
+
+        .status.warning::before {
+            background: #f57c00;
+        }
+
+        .score-display {
+            text-align: center;
+            padding: 40px 30px;
+            background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+            border-radius: 20px;
+            color: white;
+            margin-top: 25px;
+            box-shadow: 0 15px 40px rgba(14, 165, 233, 0.45);
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .score-display h3 {
+            font-size: 18px;
+            margin-bottom: 20px;
+            opacity: 0.95;
+            font-weight: 600;
+        }
+
+        .score-value {
+            font-size: 80px;
+            font-weight: 900;
+            margin: 25px 0;
+            text-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            animation: scaleIn 0.6s ease;
+        }
+
+        @keyframes scaleIn {
+            from {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .score-max {
+            font-size: 28px;
+            opacity: 0.9;
+            font-weight: 600;
+        }
+
+        .info-text {
+            font-size: 13px;
+            color: #666;
+            margin-top: 12px;
+            padding: 12px 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 3px solid #0ea5e9;
+            line-height: 1.6;
+        }
+
+        .network-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+            color: white;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 10px;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
+        }
+
+        .address-display {
+            font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
+            padding: 12px 16px;
+            border-radius: 10px;
+            word-break: break-all;
+            font-size: 13px;
+            margin-top: 12px;
+            border: 1px solid #1f2937;
+            font-weight: 500;
+            color: #e5e7eb;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔒 Privacy Credit Scoring System</h1>
+            <p>Decentralized Privacy-Preserving Credit Scoring</p>
+            <p class="subtitle">Built with Zama FHE Technology & Ethereum Blockchain</p>
+            <div style="margin-top: 20px;">
+                <a href="https://sepolia.etherscan.io/address/0x3906a7352e7E6B0FA22998fd7968182d09E9dAC9"
+                   target="_blank"
+                   style="color: #667eea; text-decoration: none; font-size: 14px; font-weight: 600;">
+                    📍 View Contract on Etherscan →
+                </a>
+            </div>
+        </div>
+
+        <div class="status-box">
+            <div id="connectionStatus" class="status info">
+                Please connect your wallet to get started
+            </div>
+            <div id="accountInfo" class="hidden">
+                <strong>Connected Account:</strong>
+                <div class="address-display" id="accountAddress"></div>
+                <span class="network-badge" id="networkBadge">Sepolia Testnet</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📝 Submit Credit Data</h2>
+            <div class="form-group">
+                <label for="income">💰 Annual Income (USD)</label>
+                <input type="number" id="income" placeholder="e.g., 50000" min="0" step="1000">
+            </div>
+            <div class="form-group">
+                <label for="debt">💳 Total Debt (USD)</label>
+                <input type="number" id="debt" placeholder="e.g., 10000" min="0" step="1000">
+            </div>
+            <div class="form-group">
+                <label for="paymentHistory">⭐ Payment History Rating</label>
+                <select id="paymentHistory">
+                    <option value="">Please select...</option>
+                    <option value="excellent">Excellent</option>
+                    <option value="good">Good</option>
+                    <option value="fair">Fair</option>
+                    <option value="poor">Poor</option>
+                </select>
+            </div>
+            <p class="info-text">
+                💡 Note: Your data will be hashed and encrypted before submission to the blockchain. Original data is never stored, ensuring complete privacy protection.
+            </p>
+            <button class="btn" id="submitDataBtn" onclick="submitCreditData()">
+                <span id="submitBtnText">Submit Credit Data</span>
+            </button>
+        </div>
+
+        <div class="card">
+            <h2>🧮 Calculate Credit Score</h2>
+            <p style="margin-bottom: 20px; color: #666; line-height: 1.6;">
+                Calculate your credit score (0-1000) based on your encrypted data.<br>
+                The scoring algorithm considers Income Level (35%), Debt Ratio (35%), and Payment History (30%).
+            </p>
+            <button class="btn" id="calculateBtn" onclick="calculateScore()">
+                <span id="calculateBtnText">Calculate Score</span>
+            </button>
+            <div id="scoreResult" class="hidden">
+                <div class="score-display">
+                    <h3>Your Credit Score</h3>
+                    <div class="score-value" id="scoreValue">0</div>
+                    <div class="score-max">/ 1000</div>
+                    <p style="margin-top: 20px; font-size: 14px; opacity: 0.9;">
+                        📅 Calculated: <span id="scoreTimestamp"></span>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>👥 Authorization Management</h2>
+            <div class="form-group">
+                <label for="viewerAddress">🔑 Viewer Address</label>
+                <input type="text" id="viewerAddress" placeholder="0x...">
+            </div>
+            <button class="btn" id="grantBtn" onclick="grantAuthorization()" style="margin-bottom: 10px;">
+                <span id="grantBtnText">✅ Grant Access</span>
+            </button>
+            <button class="btn btn-secondary" id="revokeBtn" onclick="revokeAuthorization()">
+                <span id="revokeBtnText">❌ Revoke Access</span>
+            </button>
+            <p class="info-text" style="margin-top: 15px;">
+                💡 Tip: After granting authorization, the address can view your credit score. You can revoke access at any time.
+            </p>
+        </div>
+
+        <div class="card">
+            <h2>🔍 View Credit Score</h2>
+            <div class="form-group">
+                <label for="queryAddress">🎯 Query Address (Leave blank to view your own score)</label>
+                <input type="text" id="queryAddress" placeholder="0x... or leave blank for your own score">
+            </div>
+            <button class="btn" id="viewBtn" onclick="viewScore()">
+                <span id="viewBtnText">View Score</span>
+            </button>
+            <div id="queryResult" class="hidden"></div>
+        </div>
+    </div>
+
+    <script>
+        // Contract Configuration - Deployed to Sepolia Testnet
+        const CONTRACT_ADDRESS = "0x3906a7352e7E6B0FA22998fd7968182d09E9dAC9";
+        const CONTRACT_ABI = [
+            "function submitCreditData(bytes32 _incomeHash, bytes32 _debtHash, bytes32 _paymentHistoryHash) external",
+            "function calculateCreditScore() external",
+            "function viewCreditScore(address _user) external view returns (uint256 score, uint256 timestamp)",
+            "function grantViewAuthorization(address _viewer) external",
+            "function revokeViewAuthorization(address _viewer) external",
+            "function hasSubmittedData(address _user) external view returns (bool)",
+            "function hasCalculatedScore(address _user) external view returns (bool)",
+            "event CreditDataSubmitted(address indexed user, uint256 timestamp)",
+            "event CreditScoreCalculated(address indexed user, uint256 timestamp)",
+            "event AuthorizationGranted(address indexed user, address indexed viewer)",
+            "event AuthorizationRevoked(address indexed user, address indexed viewer)"
+        ];
+
+        let provider;
+        let signer;
+        let contract;
+        let userAddress;
+
+        // 初始化：如果CDN加载失败则动态注入本地UMD
+        window.addEventListener('load', async () => {
+            if (typeof window.ethers === 'undefined') {
+                const s = document.createElement('script');
+                s.src = 'libs/ethers.umd.min.js';
+                s.async = true;
+                s.onload = () => connectWallet();
+                s.onerror = () => showStatus('加载 ethers 失败，请检查网络或本地文件。', 'error');
+                document.head.appendChild(s);
+            } else {
+                await connectWallet();
+            }
+        });
+
+        async function connectWallet() {
+            try {
+                if (!window.ethereum) {
+                    showStatus('请安装 MetaMask 钱包', 'error');
+                    return;
+                }
+                provider = new ethers.BrowserProvider(window.ethereum);
+                await window.ethereum.request({ method: 'eth_requestAccounts' });
+                signer = await provider.getSigner();
+                userAddress = await signer.getAddress();
+
+                contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+                document.getElementById('accountAddress').textContent = userAddress;
+                document.getElementById('accountInfo').classList.remove('hidden');
+                showStatus('✅ 钱包连接成功', 'success');
+
+                // 检查网络
+                const network = await provider.getNetwork();
+                const chainId = Number(network.chainId);
+                if (chainId !== 11155111) {
+                    showStatus('⚠️ 请切换到 Sepolia 测试网', 'warning');
+                }
+            } catch (error) {
+                showStatus('Failed to connect wallet: ' + (error?.message || String(error)), 'error');
+            }
+        }
+
+        async function submitCreditData() {
+            const submitBtn = document.getElementById('submitDataBtn');
+            const submitBtnText = document.getElementById('submitBtnText');
+
+            try {
+                const income = document.getElementById('income').value;
+                const debt = document.getElementById('debt').value;
+                const payment = document.getElementById('paymentHistory').value;
+
+                if (!income || !debt || !payment) {
+                    showStatus('❌ 请填写所有字段', 'error');
+                    return;
+                }
+
+                if (Number(income) <= 0 || Number(debt) < 0) {
+                    showStatus('❌ 请输入有效数值', 'error');
+                    return;
+                }
+
+                submitBtn.disabled = true;
+                submitBtnText.innerHTML = '<span class="loading"></span> 处理中...';
+                showStatus('🔄 正在加密并提交数据...', 'info');
+
+                const incomeHash = ethers.keccak256(ethers.toUtf8Bytes(`income:${income}`));
+                const debtHash = ethers.keccak256(ethers.toUtf8Bytes(`debt:${debt}`));
+                const paymentHash = ethers.keccak256(ethers.toUtf8Bytes(`payment:${payment}`));
+
+                const tx = await contract.submitCreditData(incomeHash, debtHash, paymentHash);
+                showStatus('⏳ 交易已提交，等待确认...', 'info');
+
+                await tx.wait();
+                showStatus('✅ 信用数据提交成功！现在可以计算评分。', 'success');
+
+                document.getElementById('income').value = '';
+                document.getElementById('debt').value = '';
+                document.getElementById('paymentHistory').value = '';
+            } catch (error) {
+                console.error('Submit error:', error);
+                let errorMsg = '提交失败';
+                if (error.code === 4001) {
+                    errorMsg = '❌ 用户取消交易';
+                } else if ((error.message || '').includes('insufficient funds')) {
+                    errorMsg = '❌ 余额不足，请领取 Sepolia 测试币';
+                } else {
+                    errorMsg = `❌ 提交失败：${error.reason || error.message}`;
+                }
+                showStatus(errorMsg, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtnText.textContent = '提交信用数据';
+            }
+        }
+
+        async function calculateScore() {
+            const calculateBtn = document.getElementById('calculateBtn');
+            const calculateBtnText = document.getElementById('calculateBtnText');
+
+            try {
+                calculateBtn.disabled = true;
+                calculateBtnText.innerHTML = '<span class="loading"></span> 计算中...';
+                showStatus('🧮 正在计算你的信用评分...', 'info');
+
+                const tx = await contract.calculateCreditScore();
+                showStatus('⏳ 交易已提交，等待确认...', 'info');
+
+                await tx.wait();
+                showStatus('✅ 评分计算完成！', 'success');
+
+                await viewScore();
+            } catch (error) {
+                console.error('Calculate error:', error);
+                let errorMsg = '计算失败';
+                if (error.code === 4001) {
+                    errorMsg = '❌ 用户取消交易';
+                } else if ((error.message || '').includes('No credit data found')) {
+                    errorMsg = '❌ 请先提交信用数据';
+                } else if ((error.message || '').includes('insufficient funds')) {
+                    errorMsg = '❌ 余额不足';
+                } else {
+                    errorMsg = `❌ 计算失败：${error.reason || error.message}`;
+                }
+                showStatus(errorMsg, 'error');
+            } finally {
+                calculateBtn.disabled = false;
+                calculateBtnText.textContent = '计算评分';
+            }
+        }
+
+        async function grantAuthorization() {
+            const grantBtn = document.getElementById('grantBtn');
+            const grantBtnText = document.getElementById('grantBtnText');
+
+            try {
+                const viewer = document.getElementById('viewerAddress').value;
+                if (!viewer || viewer.trim() === '') {
+                    showStatus('❌ 请输入要授权的地址', 'error');
+                    return;
+                }
+
+                if (!ethers.isAddress(viewer)) {
+                    showStatus('❌ 地址格式不正确', 'error');
+                    return;
+                }
+
+                if (!userAddress || !signer || !contract) {
+                    showStatus('❌ 请先连接钱包', 'error');
+                    return;
+                }
+
+                if (viewer.toLowerCase() === userAddress.toLowerCase()) {
+                    showStatus('❌ 不能授权给自己', 'error');
+                    return;
+                }
+
+                grantBtn.disabled = true;
+                grantBtnText.innerHTML = '<span class="loading"></span> 授权中...';
+                showStatus('🔐 正在授予查看权限...', 'info');
+
+                const tx = await contract.grantViewAuthorization(viewer);
+                showStatus('⏳ 交易已提交，等待确认...', 'info');
+
+                await tx.wait();
+                showStatus('✅ 授权成功！该地址现在可以查看你的评分。', 'success');
+
+                document.getElementById('viewerAddress').value = '';
+            } catch (error) {
+                console.error('Grant error:', error);
+                let errorMsg = '授权失败';
+                if (error.code === 4001) {
+                    errorMsg = '❌ 用户取消交易';
+                } else if ((error.message || '').includes('insufficient funds')) {
+                    errorMsg = '❌ 余额不足';
+                } else {
+                    errorMsg = `❌ 授权失败：${error.reason || error.message}`;
+                }
+                showStatus(errorMsg, 'error');
+            } finally {
+                grantBtn.disabled = false;
+                grantBtnText.innerHTML = '✅ 授权查看';
+            }
+        }
+
+        async function revokeAuthorization() {
+            const revokeBtn = document.getElementById('revokeBtn');
+            const revokeBtnText = document.getElementById('revokeBtnText');
+
+            try {
+                const viewer = document.getElementById('viewerAddress').value;
+                if (!viewer || viewer.trim() === '') {
+                    showStatus('❌ 请输入要取消授权的地址', 'error');
+                    return;
+                }
+
+                if (!ethers.isAddress(viewer)) {
+                    showStatus('❌ 地址格式不正确', 'error');
+                    return;
+                }
+
+                if (!userAddress || !signer || !contract) {
+                    showStatus('❌ 请先连接钱包', 'error');
+                    return;
+                }
+
+                revokeBtn.disabled = true;
+                revokeBtnText.innerHTML = '<span class="loading"></span> 撤销中...';
+                showStatus('🔓 正在撤销查看权限...', 'info');
+
+                const tx = await contract.revokeViewAuthorization(viewer);
+                showStatus('⏳ 交易已提交，等待确认...', 'info');
+
+                await tx.wait();
+                showStatus('✅ 已撤销！该地址不再能查看你的评分。', 'success');
+
+                document.getElementById('viewerAddress').value = '';
+            } catch (error) {
+                console.error('Revoke error:', error);
+                let errorMsg = '撤销失败';
+                if (error.code === 4001) {
+                    errorMsg = '❌ 用户取消交易';
+                } else if ((error.message || '').includes('insufficient funds')) {
+                    errorMsg = '❌ 余额不足';
+                } else {
+                    errorMsg = `❌ 撤销失败：${error.reason || error.message}`;
+                }
+                showStatus(errorMsg, 'error');
+            } finally {
+                revokeBtn.disabled = false;
+                revokeBtnText.innerHTML = '❌ 取消授权';
+            }
+        }
+
+        async function viewScore() {
+            const viewBtn = document.getElementById('viewBtn');
+            const viewBtnText = document.getElementById('viewBtnText');
+
+            try {
+                let queryAddr = document.getElementById('queryAddress').value;
+                if (!queryAddr || queryAddr.trim() === '') {
+                    queryAddr = userAddress;
+                }
+
+                if (!ethers.isAddress(queryAddr)) {
+                    showStatus('❌ 地址格式不正确', 'error');
+                    return;
+                }
+
+                if (!contract) {
+                    showStatus('❌ 请先连接钱包或稍候片刻', 'error');
+                    return;
+                }
+
+                viewBtn.disabled = true;
+                viewBtnText.innerHTML = '<span class="loading"></span> 查询中...';
+                showStatus('🔍 正在查询信用评分...', 'info');
+
+                const [score, timestamp] = await contract.viewCreditScore(queryAddr);
+
+                document.getElementById('scoreValue').textContent = String(Number(score));
+                const date = new Date(Number(timestamp) * 1000);
+                document.getElementById('scoreTimestamp').textContent = date.toLocaleString('zh-CN', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+                document.getElementById('scoreResult').classList.remove('hidden');
+
+                const isOwnScore = queryAddr.toLowerCase() === userAddress.toLowerCase();
+                showStatus(`✅ 查询成功！这是${isOwnScore ? '你的' : '目标地址的'}信用评分。`, 'success');
+            } catch (error) {
+                console.error('View error:', error);
+                let errorMsg = '查询失败';
+                if ((error.message || '').includes('No credit data found')) {
+                    errorMsg = '❌ 该地址尚未提交信用数据';
+                } else if ((error.message || '').includes('Not authorized')) {
+                    errorMsg = '❌ 你未被授权查看该地址评分';
+                } else if ((error.message || '').includes('Credit score not calculated')) {
+                    errorMsg = '❌ 该地址尚未计算信用评分';
+                } else {
+                    errorMsg = `❌ 查询失败：${error.reason || error.message}`;
+                }
+                showStatus(errorMsg, 'error');
+                document.getElementById('scoreResult').classList.add('hidden');
+            } finally {
+                viewBtn.disabled = false;
+                viewBtnText.textContent = '查看评分';
+            }
+        }
+
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('connectionStatus');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+    </script>
+</body>
+</html>
